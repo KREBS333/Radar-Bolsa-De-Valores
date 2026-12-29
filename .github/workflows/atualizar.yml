@@ -5,8 +5,8 @@ on:
     paths: [".github/workflows/atualizar.yml"]
   workflow_dispatch:
   schedule:
-    # Seg a Sex, 10:30, 13:30 e 18:30 no horario de Brasilia (o cron usa UTC)
-    - cron: "30 13,16,21 * * 1-5"
+    # Seg a Sex, de hora em hora das 10:15 as 18:15 de Brasilia (o cron usa UTC)
+    - cron: "15 13-21 * * 1-5"
 
 permissions:
   contents: write
@@ -31,10 +31,8 @@ jobs:
           from datetime import datetime, timezone
           from email.utils import parsedate_to_datetime
 
-          # Plano gratuito da brapi: 1 ticker por chamada e 1.000 chamadas por mes.
-          # 13 ativos x 3 vezes ao dia x 23 dias = 897. Cuidado ao aumentar a lista.
-          TICKERS = ["^BVSP", "PETR4", "VALE3", "ITUB4", "BBDC4", "BBAS3", "ABEV3",
-                     "ITSA4", "WEGE3", "B3SA3", "PRIO3", "RENT3", "MGLU3"]
+          # Uma chamada traz todas as acoes; outra traz o Ibovespa.
+          import re
           TOKEN = os.environ.get("BRAPI_TOKEN", "")
 
           def baixar(url, token=False):
@@ -81,18 +79,53 @@ jobs:
               antigo = {}
           anteriores = {a["ticker"]: a for a in antigo.get("acoes", []) if (a.get("preco") or 0) > 0}
 
-          acoes, novas = [], 0
-          for t in TICKERS:
-              c = cotacao(t)
-              if c:
-                  novas += 1
-                  acoes.append(c)
-              elif t in anteriores:
-                  acoes.append(anteriores[t])  # mantem o ultimo valor, com a data dele
-              time.sleep(1)
+          def todas():
+              bruto = json.loads(baixar("https://brapi.dev/api/quote/list?type=stock&limit=2000", bool(TOKEN)))
+              lista = []
+              for s in bruto.get("stocks", []):
+                  t = str(s.get("stock", "")).upper()
+                  if re.fullmatch(r"[A-Z0-9]{4}(3|4|5|6|11)", t) and (s.get("close") or 0) > 0 and (s.get("volume") or 0) > 0:
+                      lista.append({"ticker": t, "nome": s.get("name") or t, "preco": s["close"],
+                                    "variacao": s.get("change"), "volume": s.get("volume"),
+                                    "valorMercado": s.get("market_cap"), "setor": s.get("sector")})
+              return lista
 
-          if novas == 0:
-              sys.exit("Nenhuma cotacao coletada. Confira o secret BRAPI_TOKEN e as mensagens acima.")
+          acoes = todas()
+          if len(acoes) < 50:
+              sys.exit(f"A lista veio com apenas {len(acoes)} acoes. O arquivo anterior foi mantido.")
+          agora = datetime.now(timezone.utc).isoformat()
+          ibov = cotacao("^BVSP") or anteriores.get("^BVSP")
+          if ibov:
+              acoes.insert(0, ibov)
+
+          # Proventos e variacao em 12 meses (Yahoo Finance, fonte nao oficial).
+          # So as 150 mais negociadas, uma vez por dia. Se falhar, mantem o que havia.
+          prov = antigo.get("proventos", {})
+          hoje = agora[:10]
+          if antigo.get("proventosEm") != hoje:
+              liquidas = sorted((a for a in acoes if a["ticker"] != "^BVSP"),
+                                key=lambda a: a["preco"] * (a.get("volume") or 0), reverse=True)[:150]
+              ok = falhas = 0
+              for a in liquidas:
+                  t = a["ticker"]
+                  try:
+                      r = json.loads(baixar(f"https://query1.finance.yahoo.com/v8/finance/chart/{t}.SA?range=1y&interval=1mo&events=div"))["chart"]["result"][0]
+                      divs = sorted(([datetime.fromtimestamp(d["date"], timezone.utc).date().isoformat(), round(d["amount"], 4)]
+                                     for d in r.get("events", {}).get("dividends", {}).values()), reverse=True)
+                      fech = [c for c in r["indicators"]["quote"][0]["close"] if c]
+                      var = round((a["preco"] / fech[0] - 1) * 100, 2) if len(fech) >= 12 else None
+                      prov[t] = {"divs": divs, "var12m": var}
+                      ok, falhas = ok + 1, 0
+                  except Exception as e:
+                      falhas += 1
+                      print(f"Proventos {t}: {e}")
+                      if falhas >= 8:
+                          print("Muitas falhas seguidas, parando a busca de proventos.")
+                          break
+                  time.sleep(0.5)
+              print(f"Proventos atualizados: {ok} acoes.")
+              if ok >= 30:
+                  antigo["proventosEm"] = hoje
 
           eco = antigo.get("economico", {})
           try:
@@ -122,10 +155,10 @@ jobs:
               print(f"Noticias: {e}")
 
           with open("cotacoes.json", "w", encoding="utf-8") as f:
-              json.dump({"atualizado": datetime.now(timezone.utc).isoformat(),
-                         "acoes": acoes, "economico": eco, "noticias": noticias},
-                        f, ensure_ascii=False, indent=1)
-          print(f"Sucesso: {novas} de {len(TICKERS)} cotacoes novas.")
+              json.dump({"atualizado": agora, "acoes": acoes, "economico": eco, "noticias": noticias,
+                         "proventos": prov, "proventosEm": antigo.get("proventosEm")},
+                        f, ensure_ascii=False, separators=(",", ":"))
+          print(f"Sucesso: {len(acoes)} ativos.")
           PY
           python3 /tmp/buscar.py
 
