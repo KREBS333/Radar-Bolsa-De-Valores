@@ -372,7 +372,7 @@ footer{color:var(--mute);font-size:12px;text-align:center;padding-bottom:30px}
 
 <script>
 // Cole aqui o endereco do seu Worker da Cloudflare para ligar a IA:
-const IA_URL = '';
+const IA_URL = 'https://broken-forest-c851.dededestruidos.workers.dev';
 const $ = id => document.getElementById(id);
 const num = v => v === null || v === undefined || v === '' ? null : (Number.isFinite(+v) ? +v : null);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
