@@ -123,7 +123,7 @@ footer{color:var(--mute);font-size:12px;text-align:center;padding-bottom:30px}
 @media(max-width:860px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi.main{grid-column:1/-1}.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.in{padding-left:12px;padding-right:12px}.kpi{padding:12px}.kpi b{font-size:18px}.kpi.main b{font-size:28px}.card{padding:15px}.brand small{font-size:11px}.hide{display:none}}
 .form input,.form select{width:100%;min-width:0}
-.cart input{width:90px}.cart th,.cart td{text-align:right}.cart th:first-child,.cart td:first-child{text-align:left}.cart tbody tr{cursor:default}
+.send select{max-width:100%}.msg{white-space:pre-wrap}.cart input{width:90px}.cart th,.cart td{text-align:right}.cart th:first-child,.cart td:first-child{text-align:left}.cart tbody tr{cursor:default}
 </style>
 </head>
 <body>
@@ -170,26 +170,34 @@ footer{color:var(--mute);font-size:12px;text-align:center;padding-bottom:30px}
           <button class="chip" data-f="quedas" aria-pressed="false">Em queda</button>
           <button class="chip" data-f="fav" aria-pressed="false">★ Favoritas</button>
         </div>
-        <input id="busca" type="search" placeholder="Buscar ação…" aria-label="Buscar ação">
+        <div class="chips"><select id="setor" aria-label="Setor"></select><input id="busca" type="search" placeholder="Buscar ação…" aria-label="Buscar ação"></div>
       </div>
       <div class="table"><table>
         <thead><tr><th></th><th><button data-s="ticker">Ação ↕</button></th><th><button data-s="preco">Preço ↕</button></th><th><button data-s="variacao">Dia ↕</button></th><th><button data-s="volume">Volume ↕</button></th></tr></thead>
         <tbody id="tabela"></tbody>
       </table></div>
+      <div class="head" style="margin:14px 0 0"><span class="muted" id="conta"></span><button class="btn" id="mais">Mostrar mais</button></div>
     </div>
   </section>
 
   <section id="p-div" hidden>
     <div class="card">
-      <div class="head"><h2>💰 Calculadora de dividendos</h2></div>
+      <div class="head"><h2>💰 Quanto essa ação paga?</h2></div>
       <div class="form">
+        <label>Ação<input id="dacao" list="lista" value="PETR4" autocomplete="off"></label>
         <label>Quantidade de ações<input id="qtd" type="number" value="100" min="0"></label>
-        <label>Provento por ação (R$)<input id="prov" type="number" value="0.50" min="0" step="0.01"></label>
-        <label>Tipo<select id="tipo"><option value="0">Dividendo</option><option value="1">JCP (17,5% de IR retido)</option></select></label>
-        <label>IR retido (%)<input id="ir" type="number" value="0" min="0" step="0.5"></label>
+        <label>Quero receber por mês (R$)<input id="meta" type="number" value="500" min="0"></label>
       </div>
-      <div class="boxes"><div class="box">Você receberia<b id="recebe">—</b></div></div>
-      <p class="muted" style="margin-top:14px">Os impostos mudam: confira a alíquota em vigor. Valores e datas de cada empresa estão no site de relações com investidores dela ou na <a href="https://www.b3.com.br" target="_blank" rel="noopener">B3</a>.</p>
+      <div id="dres"></div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>🏆 Maiores dividendos em 12 meses</h2><span class="muted">Entre as mais negociadas</span></div>
+      <div class="table"><table><thead><tr><th>Ação</th><th>Preço</th><th>Pago em 12 meses</th><th>DY 12m</th></tr></thead><tbody id="rank"></tbody></table></div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>🗓️ Proventos recentes</h2><span class="muted">Data ex: a partir dela, quem compra não recebe</span></div>
+      <div class="table"><table><thead><tr><th>Ação</th><th>Data ex</th><th>Valor por ação</th></tr></thead><tbody id="recentes"></tbody></table></div>
+      <p class="muted" style="margin-top:12px">Fonte não oficial (Yahoo Finance), valores brutos e sem data de pagamento. Um DY alto pode vir de um pagamento que não vai se repetir. Confirme com a empresa.</p>
     </div>
   </section>
 
@@ -199,27 +207,29 @@ footer{color:var(--mute);font-size:12px;text-align:center;padding-bottom:30px}
 
   <section id="p-sim" hidden>
     <div class="card">
-      <div class="head"><h2>🧮 Simulador de carteira</h2><span class="muted">Toque nas ações que quer simular</span></div>
+      <div class="head"><h2>🧮 Simulador de carteira</h2><span class="muted">Adicione quantas ações quiser</span></div>
+      <div class="send" style="margin-bottom:10px"><input id="nova" list="lista" placeholder="Adicionar ação (ex.: TAEE11)" autocomplete="off" aria-label="Adicionar ação"><button type="button" class="btn primary" id="add">Adicionar</button></div>
       <div class="chips" id="escolha" style="margin-bottom:16px"></div>
       <div class="form">
         <label>Valor inicial (R$)<input id="vi" type="number" value="5000" min="0"></label>
         <label>Aporte mensal (R$)<input id="ap" type="number" value="500" min="0"></label>
         <label>Prazo (anos)<input id="anos" type="number" value="5" min="1" max="40"></label>
-        <label>Retorno anual padrão (%)<input id="taxa" type="number" value="10" step="0.5"></label>
+        <label>Valorização ao ano (%)<input id="taxa" type="number" value="8" step="0.5"></label>
+        <label>Dividendos<select id="reinv"><option value="1">Reinvestir (usa o DY 12m)</option><option value="0">Não contar</option></select></label>
       </div>
       <div class="table" style="margin-top:16px"><table class="cart">
-        <thead><tr><th>Ação</th><th>Peso</th><th>Retorno ao ano (%)</th><th>Investido</th><th>Resultado final</th><th>Ações hoje*</th></tr></thead>
+        <thead><tr><th>Ação</th><th>Peso</th><th>Valorização ao ano (%)</th><th>DY 12m</th><th>Variação 12m</th><th>Investido</th><th>Resultado final</th><th>Ações hoje*</th></tr></thead>
         <tbody id="carteira"></tbody>
       </table></div>
-      <div class="boxes"><div class="box">Total investido<b id="inv">—</b></div><div class="box">Rendimento<b id="juros">—</b></div><div class="box">Montante final<b id="total">—</b></div></div>
+      <div class="boxes"><div class="box">Total investido<b id="inv">—</b></div><div class="box">Rendimento<b id="juros">—</b></div><div class="box">Montante final<b id="total">—</b></div><div class="box">Mesmo dinheiro a 100% da Selic<b id="selicFim">—</b></div></div>
       <div style="height:260px;margin-top:18px"><canvas id="grafico"></canvas></div>
-      <p class="muted">* Quantas ações inteiras a parte do valor inicial compra pela cotação atual. O peso divide o dinheiro entre as ações. O retorno é uma suposição sua, não uma previsão. Sem impostos, taxas nem inflação.</p>
+      <p class="muted">* Quantas ações inteiras a parte do valor inicial compra pela cotação atual. O peso divide o dinheiro entre as ações. A valorização é uma suposição sua, não uma previsão. O passado não se repete por obrigação. Sem impostos, taxas nem inflação; a renda fixa paga IR.</p>
     </div>
   </section>
 
   <section id="p-raiox" hidden>
     <div class="card">
-      <div class="head"><h2>🔍 Raio-X da ação</h2><select id="sel" aria-label="Escolha a ação"></select></div>
+      <div class="head"><h2>🔍 Raio-X da ação</h2><input id="sel" list="lista" value="PETR4" placeholder="Digite o código" autocomplete="off" aria-label="Buscar ação"></div>
       <div id="raiox"></div>
     </div>
     <div class="card">
@@ -349,16 +359,20 @@ footer{color:var(--mute);font-size:12px;text-align:center;padding-bottom:30px}
 
   <section id="p-duvidas" hidden>
     <div class="card">
-      <div class="head"><h2>💬 Dúvidas rápidas</h2><span class="muted">Respostas prontas sobre os termos mais comuns</span></div>
+      <div class="head"><h2>🤖 Pergunte à IA</h2><span class="muted" id="modoIa"></span></div>
       <div class="chips" id="sugestoes"><button class="chip">O que é Dividend Yield?</button><button class="chip">Como ler o P/L?</button><button class="chip">O que é ROE?</button><button class="chip">O que é EBITDA?</button><button class="chip">Como a Selic afeta a bolsa?</button></div>
       <div class="chat" id="chat"><div class="msg">Olá! Toque em uma pergunta ou escreva a sua.</div></div>
+      <p class="muted" style="margin-bottom:8px">A IA pode errar. Ela explica, mas não recomenda compra ou venda.</p>
       <form class="send" id="form"><input id="pergunta" placeholder="Digite sua dúvida…" aria-label="Sua dúvida"><button class="btn primary">Enviar</button></form>
     </div>
   </section>
 </main>
-<footer class="in">Conteúdo educativo, não é recomendação de investimento. Cotações com atraso: confirme na sua corretora.<br>Fontes: brapi, AwesomeAPI, Banco Central e Google Notícias.</footer>
+<datalist id="lista"></datalist>
+<footer class="in">Conteúdo educativo, não é recomendação de investimento. Cotações com atraso: confirme na sua corretora.<br>Fontes: brapi, Yahoo Finance, AwesomeAPI, Banco Central e Google Notícias.</footer>
 
 <script>
+// Cole aqui o endereco do seu Worker da Cloudflare para ligar a IA:
+const IA_URL = '';
 const $ = id => document.getElementById(id);
 const num = v => v === null || v === undefined || v === '' ? null : (Number.isFinite(+v) ? +v : null);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -370,7 +384,11 @@ const data = s => new Date(s).toLocaleString('pt-BR',{day:'2-digit',month:'2-dig
 const guardar = (k,v) => { try { localStorage.setItem(k,v) } catch(e){} };
 const ler = k => { try { return localStorage.getItem(k) } catch(e){ return null } };
 
-let ACOES = [], filtro = 'todas', ordem = 'ticker', sentido = 1, grafico;
+let ACOES = [], PROV = {}, SELIC = null, filtro = 'todas', ordem = 'volume', sentido = -1, limite = 50, grafico;
+const achar = t => ACOES.find(a => a.ticker === String(t).trim().toUpperCase() && a.ticker !== '^BVSP');
+const pago12 = t => { const p = PROV[t]; if (!p) return null; const c = new Date(Date.now() - 365*864e5).toISOString().slice(0,10); return p.divs.filter(d => d[0] >= c).reduce((n,d) => n + d[1], 0); };
+const dy = a => { const v = pago12(a.ticker); return v === null ? null : v / a.preco * 100; };
+const dia = s => s.split('-').reverse().join('/');
 let favoritas = new Set((ler('radar-fav') || '').split(',').filter(Boolean));
 
 async function carregar(){
@@ -389,6 +407,7 @@ async function carregar(){
   aviso.hidden = !velho;
   $('quando').textContent = 'Atualizado em ' + data(d.atualizado);
   ACOES = validas;
+  PROV = d.proventos || {};
   render(d);
 }
 
@@ -400,26 +419,33 @@ function render(d){
   $('usd').textContent = brl(eco.dolar);
   $('usdVar').textContent = num(eco.dolarVar) === null ? '' : pct(eco.dolarVar); $('usdVar').className = cor(eco.dolarVar);
   $('selic').textContent = num(eco.selic) === null ? '—' : String(eco.selic).replace('.',',') + '%';
-  const altas = lista.filter(a => num(a.variacao) > 0).sort((a,b) => b.variacao - a.variacao);
-  const quedas = lista.filter(a => num(a.variacao) < 0).sort((a,b) => a.variacao - b.variacao);
+  SELIC = num(eco.selic);
+  const liquidas = lista.filter(a => a.preco * (a.volume || 0) >= 5e6);
+  const base = liquidas.length >= 20 ? liquidas : lista;
+  const altas = base.filter(a => num(a.variacao) > 0).sort((a,b) => b.variacao - a.variacao);
+  const quedas = base.filter(a => num(a.variacao) < 0).sort((a,b) => a.variacao - b.variacao);
   $('placar').innerHTML = lista.length ? `<span class="up">${altas.length}</span> / <span class="down">${quedas.length}</span>` : '—';
   const linha = a => `<button class="row" data-t="${esc(a.ticker)}"><span><b>${esc(a.ticker)}</b><small>${esc(a.nome)}</small></span><span class="r">${brl(a.preco)}<span class="badge ${cor(a.variacao)}">${pct(a.variacao)}</span></span></button>`;
   $('altas').innerHTML = altas.slice(0,5).map(linha).join('') || '<p class="muted">Nenhuma alta para mostrar.</p>';
   $('quedas').innerHTML = quedas.slice(0,5).map(linha).join('') || '<p class="muted">Nenhuma queda para mostrar.</p>';
-  const atual = $('sel').value;
-  $('sel').innerHTML = lista.map(a => `<option value="${esc(a.ticker)}">${esc(a.ticker)} · ${esc(a.nome)}</option>`).join('');
-  if (lista.some(a => a.ticker === atual)) $('sel').value = atual;
+  $('lista').innerHTML = lista.map(a => `<option value="${esc(a.ticker)}">${esc(a.nome)}</option>`).join('');
+  const setor = $('setor').value;
+  $('setor').innerHTML = '<option value="">Todos os setores</option>' + [...new Set(lista.map(a => a.setor).filter(Boolean))].sort().map(x => `<option>${esc(x)}</option>`).join('');
+  $('setor').value = setor;
   $('noticias').innerHTML = (d.noticias || []).filter(n => /^https:\/\//.test(n.link)).map(n =>
     `<a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.titulo)}<span class="muted">${esc(n.fonte)} · ${data(n.data)}</span></a>`).join('') || '<p class="muted">Sem notícias no momento.</p>';
-  tabela(); raiox(); montarCarteira();
+  tabela(); raiox(); montarCarteira(); dividendos(); rankings();
 }
 
 function tabela(){
   const q = $('busca').value.trim().toUpperCase();
   const l = ACOES.filter(a => a.ticker !== '^BVSP' && (a.ticker + ' ' + a.nome).toUpperCase().includes(q))
     .filter(a => filtro === 'altas' ? a.variacao > 0 : filtro === 'quedas' ? a.variacao < 0 : filtro === 'fav' ? favoritas.has(a.ticker) : true)
+    .filter(a => !$('setor').value || a.setor === $('setor').value)
     .sort((a,b) => sentido * (ordem === 'ticker' ? a.ticker.localeCompare(b.ticker) : (num(a[ordem]) ?? 0) - (num(b[ordem]) ?? 0)));
-  $('tabela').innerHTML = l.map(a => `<tr data-t="${esc(a.ticker)}">
+  $('conta').textContent = `${Math.min(limite,l.length)} de ${l.length} ações`;
+  $('mais').hidden = l.length <= limite;
+  $('tabela').innerHTML = l.slice(0,limite).map(a => `<tr data-t="${esc(a.ticker)}">
     <td><button class="star" data-fav="${esc(a.ticker)}" aria-pressed="${favoritas.has(a.ticker)}" aria-label="Favoritar ${esc(a.ticker)}">★</button></td>
     <td><b>${esc(a.ticker)}</b><small>${esc(a.nome)}</small></td><td><b>${brl(a.preco)}</b></td>
     <td><span class="badge ${cor(a.variacao)}">${pct(a.variacao)}</span></td><td>${compacto(a.volume)}</td></tr>`).join('')
@@ -427,19 +453,35 @@ function tabela(){
 }
 
 function raiox(){
-  const a = ACOES.find(x => x.ticker === $('sel').value);
-  if (!a){ $('raiox').innerHTML = '<p class="muted">Sem dados no momento.</p>'; return; }
+  const a = achar($('sel').value);
+  if (!a){ $('raiox').innerHTML = '<p class="muted">Digite o código de uma ação, como VALE3.</p>'; return; }
   const box = (t,v) => `<div class="box">${t}<b>${v}</b></div>`;
-  $('raiox').innerHTML = `<div class="boxes">
+  const p = PROV[a.ticker];
+  $('raiox').innerHTML = `<p><b>${esc(a.ticker)}</b> · ${esc(a.nome)} ${a.setor ? '· ' + esc(a.setor) : ''}</p><div class="boxes">
     ${box('Preço', brl(a.preco))}${box('Variação no dia', `<span class="${cor(a.variacao)}">${pct(a.variacao)}</span>`)}
-    ${box('Mínima do dia', brl(a.minima))}${box('Máxima do dia', brl(a.maxima))}
-    ${box('Mínima em 52 semanas', brl(a.min52))}${box('Máxima em 52 semanas', brl(a.max52))}
+    ${box('Variação em 12 meses', p ? `<span class="${cor(p.var12m)}">${pct(p.var12m)}</span>` : '—')}
+    ${box('Dividend Yield 12m', dy(a) === null ? '—' : dy(a).toFixed(2).replace('.',',') + '%')}
+    ${box('Pago por ação em 12 meses', brl(pago12(a.ticker)))}
     ${box('Volume', compacto(a.volume))}${box('Valor de mercado', num(a.valorMercado) === null ? '—' : 'R$ ' + compacto(a.valorMercado))}</div>
-    <p class="muted" style="margin-top:14px">Cotação de ${a.coletado ? data(a.coletado) : '—'}. Para P/L, P/VP, ROE e dividendos, consulte o <a href="https://www.fundamentus.com.br/detalhes.php?papel=${encodeURIComponent(a.ticker)}" target="_blank" rel="noopener">Fundamentus</a>.</p>`;
+    <p class="muted" style="margin-top:14px">Para P/L, P/VP e ROE, consulte o <a href="https://investidor10.com.br/acoes/${encodeURIComponent(a.ticker.toLowerCase())}/" target="_blank" rel="noopener">Investidor10</a>.</p>`;
 }
 
-function calcDiv(){
-  $('recebe').textContent = brl(Math.max(0,+$('qtd').value) * Math.max(0,+$('prov').value) * (1 - Math.min(100,Math.max(0,+$('ir').value))/100));
+function dividendos(){
+  const a = achar($('dacao').value);
+  if (!a || pago12(a.ticker) === null){ $('dres').innerHTML = '<p class="muted" style="margin-top:14px">Sem dados de proventos para esse código.</p>'; return; }
+  const v = pago12(a.ticker), q = Math.max(0,+$('qtd').value), meta = Math.max(0,+$('meta').value);
+  const box = (t,x) => `<div class="box">${t}<b>${x}</b></div>`;
+  const preciso = v > 0 ? Math.ceil(meta*12/v) : null;
+  $('dres').innerHTML = `<div class="boxes">${box('DY 12 meses', dy(a).toFixed(2).replace('.',',') + '%')}
+    ${box('Se repetir: por ano', brl(v*q))}${box('Média por mês', brl(v*q/12))}
+    ${box('Ações para sua meta', preciso === null ? '—' : preciso.toLocaleString('pt-BR'))}${box('Custo hoje dessa meta', preciso === null ? '—' : brl(preciso*a.preco))}</div>`;
+}
+
+function rankings(){
+  const lista = ACOES.filter(a => dy(a) > 0);
+  $('rank').innerHTML = [...lista].sort((a,b) => dy(b) - dy(a)).slice(0,20).map(a => `<tr data-t="${esc(a.ticker)}"><td><b>${esc(a.ticker)}</b><small>${esc(a.nome)}</small></td><td>${brl(a.preco)}</td><td>${brl(pago12(a.ticker))}</td><td><b class="up">${dy(a).toFixed(2).replace('.',',')}%</b></td></tr>`).join('') || '<tr><td colspan="4" class="muted">Os proventos aparecem depois da próxima coleta.</td></tr>';
+  $('recentes').innerHTML = lista.flatMap(a => PROV[a.ticker].divs.map(d => [a.ticker,d])).sort((x,y) => y[1][0].localeCompare(x[1][0])).slice(0,20)
+    .map(([t,d]) => `<tr data-t="${esc(t)}"><td><b>${esc(t)}</b></td><td>${dia(d[0])}</td><td>${brl(d[1])}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Sem dados ainda.</td></tr>';
 }
 
 let escolhidas = new Set((ler('radar-sim') || 'PETR4,VALE3,ITUB4').split(',').filter(Boolean)), pesos = {}, taxas = {};
@@ -447,13 +489,13 @@ const lim = (v,a,b) => Math.min(b, Math.max(a, +v || 0));
 
 function montarCarteira(){
   const lista = ACOES.filter(a => a.ticker !== '^BVSP');
-  $('escolha').innerHTML = lista.map(a => `<button type="button" class="chip" data-sim="${esc(a.ticker)}" aria-pressed="${escolhidas.has(a.ticker)}">${esc(a.ticker)}</button>`).join('');
+  $('escolha').innerHTML = lista.filter(a => escolhidas.has(a.ticker)).map(a => `<button type="button" class="chip" data-sim="${esc(a.ticker)}" aria-pressed="true" title="Remover">${esc(a.ticker)} ✕</button>`).join('');
   $('carteira').innerHTML = lista.filter(a => escolhidas.has(a.ticker)).map(a => { const t = esc(a.ticker); return `<tr data-linha="${t}">
     <td><b>${t}</b><small>${brl(a.preco)}</small></td>
     <td><input type="number" min="0" data-peso="${t}" value="${pesos[a.ticker] ?? 1}" aria-label="Peso de ${t}"><small></small></td>
     <td><input type="number" step="0.5" data-taxa="${t}" value="${taxas[a.ticker] ?? ''}" placeholder="padrão" aria-label="Retorno de ${t}"></td>
-    <td></td><td></td><td></td></tr>`; }).join('')
-    || '<tr><td colspan="6" class="muted">Escolha pelo menos uma ação.</td></tr>';
+    <td>${dy(a) === null ? '—' : dy(a).toFixed(1).replace('.',',') + '%'}</td><td class="${cor(PROV[a.ticker]?.var12m)}">${pct(PROV[a.ticker]?.var12m)}</td><td></td><td></td><td></td></tr>`; }).join('')
+    || '<tr><td colspan="8" class="muted">Escolha pelo menos uma ação.</td></tr>';
   simular();
 }
 
@@ -467,15 +509,18 @@ function simular(){
   for (const a of sel){
     const parte = somaPesos ? Math.max(0, +(pesos[a.ticker] ?? 1) || 0) / somaPesos : 0;
     const taxa = taxas[a.ticker] === undefined || taxas[a.ticker] === '' ? $('taxa').value : taxas[a.ticker];
-    const tm = Math.pow(1 + lim(taxa,-99,1000)/100, 1/12) - 1;
+    const rend = $('reinv').value === '1' ? (dy(a) || 0) : 0;
+    const tm = Math.pow((1 + lim(taxa,-99,1000)/100) * (1 + lim(rend,0,100)/100), 1/12) - 1;
     let v = vi*parte, i = vi*parte;
     for (let m = 1; m <= anos*12; m++){ v = v*(1+tm) + ap*parte; i += ap*parte; if (m % 12 === 0){ vs[m/12-1] += v; is[m/12-1] += i; } }
     total += v; inv += i;
     const td = document.querySelector(`[data-linha="${a.ticker}"]`);
     if (td){ const c = td.children; c[1].querySelector('small').textContent = Math.round(parte*100) + '% do total';
-      c[3].textContent = brl(i); c[4].innerHTML = `<b class="${cor(v-i)}">${brl(v)}</b>`; c[5].textContent = Math.floor(vi*parte/a.preco); }
+      c[5].textContent = brl(i); c[6].innerHTML = `<b class="${cor(v-i)}">${brl(v)}</b>`; c[7].textContent = Math.floor(vi*parte/a.preco); }
   }
   $('inv').textContent = brl(inv); $('juros').textContent = brl(total - inv); $('total').textContent = brl(total);
+  if (SELIC === null || !sel.length) $('selicFim').textContent = '—';
+  else { const ts = Math.pow(1 + SELIC/100, 1/12) - 1; let f = vi; for (let m = 0; m < anos*12; m++) f = f*(1+ts) + ap; $('selicFim').textContent = brl(f); }
   if (!window.Chart || $('p-sim').hidden) return;
   if (grafico) grafico.destroy();
   const txt = getComputedStyle(document.documentElement).getPropertyValue('--mute').trim();
@@ -493,10 +538,21 @@ const RESPOSTAS = [
   [/ebitda/, 'EBITDA é o lucro antes de juros, impostos, depreciação e amortização. Ajuda a avaliar a operação, mas não é o mesmo que caixa.'],
   [/selic|juros/, 'Com a Selic alta, a renda fixa fica mais atrativa e a bolsa tende a sofrer. Com a Selic em queda, as ações costumam se beneficiar, mas não é regra.']
 ];
-function perguntar(t){
-  t = t.trim(); if (!t) return;
-  const r = RESPOSTAS.find(([re]) => re.test(t.toLowerCase()));
-  $('chat').insertAdjacentHTML('beforeend', `<div class="msg user">${esc(t)}</div><div class="msg">${r ? r[1] : 'Ainda não tenho resposta para isso. Sei falar sobre Dividend Yield, P/L, ROE, EBITDA e Selic.'}</div>`);
+async function perguntar(t){
+  t = t.trim().slice(0,500); if (!t) return;
+  $('chat').insertAdjacentHTML('beforeend', `<div class="msg user">${esc(t)}</div><div class="msg">Pensando…</div>`);
+  const caixa = $('chat').lastElementChild;
+  const pronta = RESPOSTAS.find(([re]) => re.test(t.toLowerCase()));
+  let r = pronta ? pronta[1] : 'A IA ainda não foi ligada. Sei responder sobre Dividend Yield, P/L, ROE, EBITDA e Selic.';
+  if (IA_URL){
+    const contexto = (t.toUpperCase().match(/\b[A-Z0-9]{4}\d{1,2}\b/g) || []).map(achar).filter(Boolean).slice(0,3)
+      .map(a => `${a.ticker}: preço ${brl(a.preco)}, dia ${pct(a.variacao)}, DY 12m ${pct(dy(a))}, 12 meses ${pct(PROV[a.ticker]?.var12m)}`).join('; ');
+    try {
+      const res = await fetch(IA_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({pergunta:t, contexto:contexto + (SELIC ? ` | Selic ${SELIC}%` : '')})});
+      const j = await res.json(); if (!res.ok || !j.resposta) throw 0; r = j.resposta;
+    } catch(e){ r = 'A IA não respondeu agora (pode ter acabado a cota gratuita do dia). Tente mais tarde.'; }
+  }
+  caixa.textContent = r;
   $('chat').scrollTop = $('chat').scrollHeight;
 }
 
@@ -524,13 +580,18 @@ document.addEventListener('DOMContentLoaded', () => {
   $('escolha').onclick = e => { const b = e.target.closest('[data-sim]'); if (!b) return; const t = b.dataset.sim;
     escolhidas.has(t) ? escolhidas.delete(t) : escolhidas.add(t); guardar('radar-sim', [...escolhidas]); montarCarteira(); };
   $('carteira').oninput = e => { const d = e.target.dataset; if (d.peso) pesos[d.peso] = e.target.value; if (d.taxa) taxas[d.taxa] = e.target.value; simular(); };
-  $('busca').oninput = tabela; $('sel').onchange = raiox;
-  ['qtd','prov','ir'].forEach(i => $(i).oninput = calcDiv);
-  $('tipo').onchange = () => { $('ir').value = $('tipo').value === '1' ? 17.5 : 0; calcDiv(); };
+  $('busca').oninput = $('setor').onchange = () => { limite = 50; tabela(); };
+  $('mais').onclick = () => { limite += 50; tabela(); };
+  $('sel').oninput = raiox;
+  const adicionar = () => { const a = achar($('nova').value); if (!a) return; escolhidas.add(a.ticker); guardar('radar-sim', [...escolhidas]); $('nova').value = ''; montarCarteira(); };
+  $('add').onclick = adicionar; $('nova').onkeydown = e => { if (e.key === 'Enter') adicionar(); };
+  ['dacao','qtd','meta'].forEach(i => $(i).oninput = dividendos);
+  $('reinv').onchange = simular;
   ['vi','ap','anos','taxa'].forEach(i => $(i).oninput = simular);
   $('sugestoes').onclick = e => { if (e.target.matches('.chip')) perguntar(e.target.textContent); };
   $('form').onsubmit = e => { e.preventDefault(); perguntar($('pergunta').value); $('pergunta').value = ''; };
-  calcDiv(); simular(); carregar(); setInterval(carregar, 3e5);
+  $('modoIa').textContent = IA_URL ? 'IA ligada' : 'Modo básico: IA ainda não ligada';
+  simular(); carregar(); setInterval(carregar, 3e5);
 });
 </script>
 </body>
